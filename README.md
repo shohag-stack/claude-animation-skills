@@ -15,6 +15,12 @@ Skills for Claude Code that make animations for reels, with no footage needed. Y
 
 See them moving: **[novitckii.com/resources/animation-skills](https://novitckii.com/resources/animation-skills/)**
 
+### Our house style: `/premium-cinematic`
+
+| Skill | What it makes | Try it with |
+|---|---|---|
+| `/premium-cinematic` | **Bright, detailed cinematic 3D explainer.** Real depth of field, word-timed push-ins, whip pans, in-world labels, saturated sunlit grade, 2-word caps captions. Comes with the 16 s "Why are ship bottoms red?" example and the full style rulebook. | `Why are ship bottoms red?` |
+
 ### 5 animation styles (new)
 
 ![The five styles, one frame each: low-poly, minecraft, zach-3d-films, kurzgesagt, dan-koe](docs/five-styles.jpg)
