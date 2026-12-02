@@ -24,7 +24,7 @@ Flat = uniform colours + no cast shadows + plain floors. Fix all three in every 
 - **Floors are never plain**: slabs with joints, stains, splatter, sand ripples, etc.
 - **Cast shadows on everything**: a low, raking key light (sun) with `castShadow`, shadow intensity about .6 to .85, and tall props (scaffolds, cranes, poles) whose shadows fall across the hero surface.
 - **Props in the foreground and midground** (hoses, crates, tins, rocks, weed) for depth layers.
-- **Characters are simple but complete**: body, arms that hold the tool, hi-vis stripes, boots, helmet. Simple faces carry the emotion.
+- **Characters are always our stick character** (`web/stick3d.js`, the 3D port of `/stick-figure`): big white head with an ink outline and a drawn face, bean torso in a bold palette colour (`PAL`), thin ink limbs, ink hands and feet. `makeStick({cols, hat, face})` is 1 unit tall (scale it about 1.9 next to props). `api.arms({L: {target, pole}, R: {...}})` uses IK so hands grab tools, `api.face({eyes, mouth, look, browAng, blush})` changes the expression, `api.legs(stride)` walks. Turn the character about 0.4 to 0.7 rad toward camera so the face reads, and keep the face above the caption.
 - **Small objects get real shape**: ridged geometry, stripes, gloss/clearcoat (for example, barnacles are ridged six-plate cones with a dark slit and white beak plates, and mussels are glossy with growth rings).
 
 ### 3. Clarity: every shot reads like the hook

@@ -1,4 +1,5 @@
 // Ship-bottoms test reel: dry dock, paint tin, underwater hull, fouling macro, fuel gauge.
+import { makeStick, PAL } from './stick3d.js';
 import { THREE, v3, rng, makeNoise, fnTex, canvasTex, skyDome, envFrom, lightBeam, motes, drift, easeInOut, easeOut, easeIn, smooth, seg, lerp, lerpV, clamp } from './engine.js';
 
 const HL = 70, HB = 14, HD = 16, WL = 7.0; // hull length, beam, depth, waterline height
@@ -74,23 +75,18 @@ function draftMarks() {
     for (let i = 0; i < 6; i++) { const y = h - 60 - i * 165; c.fillText(`${4 + i * 2}M`, w / 2, y); c.fillRect(w / 2 - 70, y + 16, 140, 10); } });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 6.0), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .6 })); return m;
 }
-function worker(R) {
-  const g = new THREE.Group(); const vest = new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: .6 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.28, .75, 6, 12), vest); body.position.y = 1.05; g.add(body);
-  const legs = new THREE.Mesh(new THREE.CapsuleGeometry(.2, .55, 4, 10), new THREE.MeshStandardMaterial({ color: '#253047' })); legs.position.y = .42; g.add(legs);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), new THREE.MeshStandardMaterial({ color: '#c99a78' })); head.position.y = 1.72; g.add(head);
-  const hat = new THREE.Mesh(new THREE.SphereGeometry(.24, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f5f5f0', roughness: .4 })); hat.position.y = 1.78; g.add(hat);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 4.9, 8), new THREE.MeshStandardMaterial({ color: '#e8c547' })); pole.position.set(.35, 3.45, -1.37); pole.rotation.x = -.5; g.add(pole);
-  const roller = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .6, 16), new THREE.MeshStandardMaterial({ color: '#b8251c' })); roller.rotation.z = Math.PI / 2; roller.position.set(.35, 5.6, -2.5); g.add(roller);
-  // hi-vis stripes, arms reaching up to the pole, boots, gloves
-  const refl = new THREE.MeshStandardMaterial({ color: '#e8eef2', roughness: .2, metalness: .5, emissive: '#5a6068', emissiveIntensity: .3 });
-  [.92, 1.22].forEach(y => { const b = new THREE.Mesh(new THREE.CylinderGeometry(.287, .287, .06, 24, 1, true), refl); b.position.y = y; g.add(b); });
-  const armM = vest, glove = new THREE.MeshStandardMaterial({ color: '#3a3a3a', roughness: .8 });
-  [[-.3, 1.9], [.3, 2.5]].forEach(([sx, hy]) => { const sh = v3(sx, 1.42, 0), hand = v3(.35, hy, -.1 - (hy - 1.9) * .55 - .35);
-    const a = new THREE.Mesh(new THREE.CapsuleGeometry(.085, sh.distanceTo(hand) - .1, 4, 8), armM); a.position.lerpVectors(sh, hand, .5); a.quaternion.setFromUnitVectors(v3(0, 1, 0), hand.clone().sub(sh).normalize()); g.add(a);
-    const gl = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 10), glove); gl.position.copy(hand); g.add(gl); });
-  [-.11, .11].forEach(bx => { const bt = new THREE.Mesh(new THREE.BoxGeometry(.16, .14, .3), new THREE.MeshStandardMaterial({ color: '#2b2018', roughness: .7 })); bt.position.set(bx, .07, .05); g.add(bt); });
-  g.traverse(o => { o.castShadow = true; }); return g;
+// our stick character (3D port of the stick-figure skill's rig), 1.9 units tall
+function worker(R, { cols = PAL.orange, roll = true, turn = .7, face = { mouth: 'smile', look: [.4, -.2] } } = {}) {
+  const g = new THREE.Group(); const S = 1.9;
+  const st = makeStick({ cols, face }); st.scale.setScalar(S); st.rotation.y = turn; g.add(st); const api = st.userData.stick;
+  if (roll) { // long roller pole from the hands up to the hull
+    const B = v3(.3, .7, .12), top = v3(.35, 5.6, -2.5); const d = top.clone().sub(B);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, d.length(), 8), new THREE.MeshStandardMaterial({ color: '#e8c547', roughness: .4 }));
+    pole.position.copy(B).add(top).multiplyScalar(.5); pole.quaternion.setFromUnitVectors(v3(0, 1, 0), d.clone().normalize()); g.add(pole);
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .6, 16), new THREE.MeshStandardMaterial({ color: '#b8251c', roughness: .5 })); roller.rotation.z = Math.PI / 2; roller.position.copy(top); g.add(roller);
+    const toLocal = p => p.clone().applyAxisAngle(v3(0, 1, 0), -turn).multiplyScalar(1 / S);
+    api.arms({ L: { target: toLocal(B.clone().add(d.clone().setLength(.25))), pole: v3(-1, -.5, 0) }, R: { target: toLocal(B.clone().add(d.clone().setLength(.62))), pole: v3(1, -.6, 0) } }); }
+  g.traverse(o => { if (o.isMesh && o.material.side !== THREE.BackSide && !o.material.transparent) o.castShadow = true; }); g.userData.stick = api; return g;
 }
 function paintTin() {
   const label = canvasTex(2048, 512, (c, w, h) => {
@@ -159,8 +155,8 @@ export function makeDock(renderer) {
   const pal = new THREE.Mesh(new THREE.BoxGeometry(2.2, .25, 1.6), crateM); pal.position.set(HL / 2 - 25.5, .12, HB / 2 + 5.6); pal.castShadow = pal.receiveShadow = true; scene.add(pal);
   for (let i = 0; i < 3; i++) { const cr = new THREE.Mesh(new THREE.BoxGeometry(1, .8, .9), crateM); cr.position.set(HL / 2 - 26.1 + (i % 2) * 1.1, .65 + (i > 1 ? .8 : 0), HB / 2 + 5.6); cr.castShadow = cr.receiveShadow = true; scene.add(cr); }
   const w1 = worker(R); w1.position.set(HL / 2 - 21.2, 0, HB / 2 + 2.45); w1.rotation.y = 0; scene.add(w1);
-  const w3 = worker(R); w3.position.set(HL / 2 + 9, 0, 13); w3.rotation.y = -2.2; scene.add(w3);
-  const w2 = worker(R); w2.position.set(HL / 2 - 31, 0, HB / 2 + 3.2); w2.rotation.y = .15; scene.add(w2);
+  const w3 = worker(R, { cols: PAL.blue, roll: false, turn: -.6, face: { mouth: 'grin', eyes: 'happy' } }); w3.position.set(HL / 2 + 9, 0, 13); w3.rotation.y = -2.2; scene.add(w3);
+  const w2 = worker(R, { cols: PAL.red, turn: .4 }); w2.position.set(HL / 2 - 31, 0, HB / 2 + 3.2); w2.rotation.y = .15; scene.add(w2);
   const tin = paintTin(); tin.position.set(HL / 2 - 23.3, 0, HB / 2 + 4.1); tin.rotation.y = .45; scene.add(tin);
   const tin2 = paintTin(); tin2.position.set(HL / 2 - 24.4, 0, HB / 2 + 3.4); tin2.rotation.y = -.5; tin2.scale.setScalar(.95); scene.add(tin2);
 
@@ -174,8 +170,8 @@ export function makeDock(renderer) {
   const S1 = { scene, cam: cam1, update(t, T) { dust.update(T);
       // low worm's-eye at the bow, craning up and sliding along the hull to reveal the red belly
       const k = easeInOut(seg(t, 0, 3.9));
-      cam1.position.copy(lerpV(v3(HL / 2 + 16, 1.0, HB / 2 + 24), v3(HL / 2 - 17.2, .75, HB / 2 + 9.6), k)).add(drift(T, .035, 1));
-      cam1.lookAt(lerpV(v3(HL / 2 - 14, 8.5, 0), v3(HL / 2 - 21.8, 4.6, HB / 2 - 1), k));
+      cam1.position.copy(lerpV(v3(HL / 2 + 16, 1.0, HB / 2 + 24), v3(HL / 2 - 19.6, .55, HB / 2 + 9.6), k)).add(drift(T, .035, 1));
+      cam1.lookAt(lerpV(v3(HL / 2 - 14, 8.5, 0), v3(HL / 2 - 21.0, 2.3, HB / 2 + 1), k));
       return { focus: cam1.position.distanceTo(v3(HL / 2 - 21.2, 1.6, HB / 2 + 2.45)), K: 26, exposure: 1.0, bloom: { strength: .35, radius: .5, threshold: 2 }, grade }; } };
   const S2 = { scene, cam: cam2, update(t, T) { dust.update(T);
       // medium on the tins; on "armor" a fast push-in that lands on the label
