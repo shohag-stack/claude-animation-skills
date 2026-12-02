@@ -1,11 +1,12 @@
 import { W, H, FPS, createPipeline, clamp, smooth, seg, easeOut, easeIn } from './engine.js';
 import { makeDock, makeUnder, makeFouling, makeBridge } from './ship.js';
+import { makeRise } from './harbor.js';
 
 const glc = document.createElement('canvas'); glc.width = W; glc.height = H;
 const out = document.getElementById('c'); out.width = W; out.height = H; const ctx = out.getContext('2d');
 const P = createPipeline(glc);
 let dock = null; const D = r => (dock ||= makeDock(r));
-const makers = { S1: r => D(r).S1, S2: r => D(r).S2, S3: makeUnder, S4: makeFouling, S5: makeBridge };
+const makers = { S1: makeRise, S2: r => D(r).S2, S3: makeUnder, S4: makeFouling, S5: makeBridge };
 const shots = window.PLAN.map(s => ({ ...s, ...makers[s.id](P.renderer) }));
 const DUR = window.DUR, WORDS = window.WORDS;
 
@@ -37,7 +38,7 @@ function lookFor(i, t) {
   if (s.tr === 'cut' && t > s.end - .12) look.K *= 1 + 3 * seg(t, s.end - .12, s.end);
   if (yaw) s.cam.rotateY(yaw);
   // v3: brighter, more saturated everywhere (raysa)
-  look.exposure = (look.exposure ?? 1) * 1.12; if (look.grade) { look.grade = { ...look.grade, sat: (look.grade.sat ?? 1) * 1.3, vig: (look.grade.vig ?? .55) * .7 }; }
+  look.ink = look.ink ?? 1; look.exposure = (look.exposure ?? 1) * 1.12; if (look.grade) { look.grade = { ...look.grade, sat: (look.grade.sat ?? 1) * 1.3, vig: (look.grade.vig ?? .55) * .7 }; }
   look.fade = Math.max(look.fade || 0, smooth(seg(t, DUR - .5, DUR)), 1 - smooth(seg(t, 0, .15)));
   return look;
 }

@@ -134,9 +134,14 @@ void main(){
   }
   gl_FragColor = vec4(acc/tot, cc); if (DBGC>0.5) gl_FragColor = vec4(vec3(cc/maxR), 1.);
 }`;
-const COMBINE_FS = `precision highp float; varying vec2 vUv; uniform sampler2D tSharp, tBlur, tDepth; uniform float near, far, focus, K;
+const COMBINE_FS = `precision highp float; varying vec2 vUv; uniform sampler2D tSharp, tBlur, tDepth; uniform float near, far, focus, K, ink; uniform vec2 texel; uniform vec3 inkCol;
 float lin(float d){ float z = d*2.-1.; return 2.*near*far/(far+near - z*(far-near)); }
+float L(vec2 o){ return lin(texture2D(tDepth, vUv + o*texel).x); }
 void main(){ vec3 s = texture2D(tSharp, vUv).rgb; vec4 b = texture2D(tBlur, vUv);
+  if (ink > 0.) { // ink outlines from depth discontinuities (silhouettes + overlaps), 2px wide
+    float z = L(vec2(0.)); float e = 0.;
+    for (int i = 0; i < 12; i++) { float a = float(i) * .5236; vec2 o = vec2(cos(a), sin(a)) * (i < 6 ? 1.5 : 2.8) ; float zn = L(o); e = max(e, (zn - z) / z); }
+    float line = smoothstep(.025, .06, e) * ink; s = mix(s, inkCol, line); }
   float cc = abs(K*(1./focus - 1./lin(texture2D(tDepth, vUv).x)));
   float k = smoothstep(.35, 1.6, max(cc, b.a)); gl_FragColor = vec4(mix(s, b.rgb, k), 1.); }`;
 const GRADE_FS = `precision highp float; varying vec2 vUv; uniform sampler2D tIn; uniform float exposure, contrast, sat, vig, ca, fade, time, warmth, whip;
@@ -167,7 +172,7 @@ export function createPipeline(canvas) {
   const SS = 1; // scene buffer scale
   const rtScene = mk(W * SS, H * SS, true, +(new URLSearchParams(location.search).get("msaa") ?? 4)), rtHalf = mk(W / 2, H / 2), rtComb = mk(W, H);
   const dof = new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: quadVS, fragmentShader: DOF_FS, uniforms: { tColor: { value: null }, tDepth: { value: null }, near: { value: .1 }, far: { value: 100 }, focus: { value: 5 }, K: { value: 10 }, maxR: { value: 22 }, DBGC: { value: 0 }, texel: { value: new THREE.Vector2(2 / W, 2 / H) } } }));
-  const comb = new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: quadVS, fragmentShader: COMBINE_FS, uniforms: { tSharp: { value: null }, tBlur: { value: null }, tDepth: { value: null }, near: { value: .1 }, far: { value: 100 }, focus: { value: 5 }, K: { value: 10 } } }));
+  const comb = new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: quadVS, fragmentShader: COMBINE_FS, uniforms: { tSharp: { value: null }, tBlur: { value: null }, tDepth: { value: null }, near: { value: .1 }, far: { value: 100 }, focus: { value: 5 }, K: { value: 10 }, ink: { value: 0 }, inkCol: { value: new THREE.Color('#221c22') }, texel: { value: new THREE.Vector2(1 / W, 1 / H) } } }));
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), .6, .55, .9);
   const grade = new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: quadVS, fragmentShader: GRADE_FS, uniforms: {
     tIn: { value: null }, exposure: { value: 1 }, contrast: { value: 1.05 }, sat: { value: 1 }, vig: { value: .55 }, ca: { value: .004 }, fade: { value: 0 }, whip: { value: 0 }, time: { value: 0 }, warmth: { value: 0 },
@@ -179,7 +184,7 @@ export function createPipeline(canvas) {
     renderer.setRenderTarget(rtScene); renderer.clear(); renderer.render(scene, camera);
     const U = dof.material.uniforms; U.tColor.value = rtScene.texture; U.tDepth.value = rtScene.depthTexture; U.near.value = camera.near; U.far.value = camera.far; U.focus.value = look.focus; U.K.value = look.K; U.maxR.value = look.maxR ?? 26; U.DBGC.value = window.DBG==3?1:0;
     renderer.setRenderTarget(rtHalf); dof.render(renderer);
-    const C = comb.material.uniforms; C.tSharp.value = rtScene.texture; C.tBlur.value = rtHalf.texture; C.tDepth.value = rtScene.depthTexture; C.near.value = camera.near; C.far.value = camera.far; C.focus.value = look.focus; C.K.value = look.K;
+    const C = comb.material.uniforms; C.tSharp.value = rtScene.texture; C.tBlur.value = rtHalf.texture; C.tDepth.value = rtScene.depthTexture; C.near.value = camera.near; C.far.value = camera.far; C.focus.value = look.focus; C.K.value = look.K; C.ink.value = look.ink ?? 0;
     renderer.setRenderTarget(rtComb); comb.render(renderer);
     const b = look.bloom || {}; bloom.strength = b.strength ?? .6; bloom.radius = b.radius ?? .6; bloom.threshold = b.threshold ?? .95;
     bloom.render(renderer, null, rtComb, 0, false);

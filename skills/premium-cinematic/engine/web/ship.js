@@ -2,7 +2,7 @@
 import { makeStick, PAL } from './stick3d.js';
 import { THREE, v3, rng, makeNoise, fnTex, canvasTex, skyDome, envFrom, lightBeam, motes, drift, easeInOut, easeOut, easeIn, smooth, seg, lerp, lerpV, clamp } from './engine.js';
 
-const HL = 70, HB = 14, HD = 16, WL = 7.0; // hull length, beam, depth, waterline height
+export const HL = 70, HB = 14, HD = 16, WL = 7.0; // hull length, beam, depth, waterline height
 const backOut = k => { k = clamp(k); const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 
 function hullTex(N, R, { fresh = .70 } = {}) {
@@ -40,7 +40,7 @@ function hullTex(N, R, { fresh = .70 } = {}) {
   for (let i = 0; i < 3000; i++) { bx.fillStyle = `rgba(${R() < .5 ? 0 : 255},${R() < .5 ? 0 : 255},${R() < .5 ? 0 : 255},.04)`; bx.fillRect(R() * 2048, R() * 512, 2 + R() * 8, 2 + R() * 30); }
   const bt = new THREE.CanvasTexture(b); return { map: t, bump: bt };
 }
-function hullMesh({ fresh = .70 } = {}) {
+export function hullMesh({ fresh = .70 } = {}) {
   const g = new THREE.BoxGeometry(HL, HD, HB, 160, 48, 36); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i) + HD / 2, z = p.getZ(i);
@@ -56,7 +56,7 @@ function hullMesh({ fresh = .70 } = {}) {
   m.castShadow = m.receiveShadow = true; return m;
 }
 // things bolted to the hull side (+z face): sea-chest grilles, anodes, thruster tunnel
-function hullFittings(y0) {
+export function hullFittings(y0) {
   const g = new THREE.Group(); const z = HB / 2;
   const frameM = new THREE.MeshPhysicalMaterial({ color: '#8f1510', roughness: .5, clearcoat: .3 }); const darkM = new THREE.MeshStandardMaterial({ color: '#1a0605', roughness: .8 });
   const grille = (x, y, w, h) => { const gg = new THREE.Group(); const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), darkM); gg.add(back);
@@ -76,7 +76,7 @@ function draftMarks() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 6.0), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .6 })); return m;
 }
 // our stick character (3D port of the stick-figure skill's rig), 1.9 units tall
-function worker(R, { cols = PAL.orange, roll = true, turn = .7, face = { mouth: 'smile', look: [.4, -.2] } } = {}) {
+export function worker(R, { cols = PAL.orange, roll = true, turn = .7, face = { mouth: 'smile', look: [.4, -.2] } } = {}) {
   const g = new THREE.Group(); const S = 1.9;
   const st = makeStick({ cols, face }); st.scale.setScalar(S); st.rotation.y = turn; g.add(st); const api = st.userData.stick;
   if (roll) { // long roller pole from the hands up to the hull

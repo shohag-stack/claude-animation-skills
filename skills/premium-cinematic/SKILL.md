@@ -27,6 +27,8 @@ Flat = uniform colours + no cast shadows + plain floors. Fix all three in every 
 - **Characters are always our stick character** (`web/stick3d.js`, the 3D port of `/stick-figure`): big white head with an ink outline and a drawn face, bean torso in a bold palette colour (`PAL`), thin ink limbs, ink hands and feet. `makeStick({cols, hat, face})` is 1 unit tall (scale it about 1.9 next to props). `api.arms({L: {target, pole}, R: {...}})` uses IK so hands grab tools, `api.face({eyes, mouth, look, browAng, blush})` changes the expression, `api.legs(stride)` walks. Turn the character about 0.4 to 0.7 rad toward camera so the face reads, and keep the face above the caption.
 - **Small objects get real shape**: ridged geometry, stripes, gloss/clearcoat (for example, barnacles are ridged six-plate cones with a dark slit and white beak plates, and mussels are glossy with growth rings).
 
+- **Ink outlines** on everything (`look.ink = 1`, the default in `main.js`): a depth-edge pass in `engine.js` draws dark lines around silhouettes, like a hand-inked cartoon, while lighting, shadows and DOF stay cinematic.
+
 ### 3. Clarity: every shot reads like the hook
 - One bright hero subject per shot, simple background, story readable **without** the caption.
 - **In-world labels explain the story** (ANTIFOULING COPPER tin, FUEL USE +40% readout, draft marks). Keep them inside the safe area and **never under the caption** (caption sits at y=1300 of 1920; frame labels above it).
@@ -36,6 +38,8 @@ Flat = uniform colours + no cast shadows + plain floors. Fix all three in every 
 - Moves: slow push-in (`easeInOut` lerp of position + lookAt), low hero angle near the subject with the big object looming overhead, crane/reveal, tracking, a fast push-in that lands on a label on the key word, and a **whip pan** (`tr: 'whip'` in `plan.js`: motion blur + yaw) between worlds.
 - Add `drift(T, amp, seed)` handheld float to every camera.
 - Depth of field on every shot: `focus` = distance to the hero, `K` = 18 to 70 (bigger for macro). Rack focus = animate `focus`.
+- **Signature move: one continuous camera through two worlds.** Example `harbor.js` (opening shot): start under the water on the red bottom, rise through the waterline (fog, background, light shafts and grade switch the moment the lens crosses y=0, plus a splash SFX), climb the hull past portholes and rivets, and finish on a high 3/4 bow reveal of the whole ship. Build the path as `CatmullRomCurve3` for position and lookAt, eased with `easeInOut`.
+- **Show the full world in the reveal**: a hero object built with real parts (ship: hull, portholes, rivets, rails, deckhouse, bridge, funnel with smoke, masts, yards, rigging, lifeboats on davits, hatches, crates, lifebuoys, anchor, stick crew waving), a background world (quay, houses with orange roofs, lighthouse, clouds, gulls) and low warm sun casting long shadows of masts and rigging.
 - End frame should loop back toward the opening shot.
 
 ### 5. Captions and sound

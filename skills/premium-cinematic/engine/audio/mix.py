@@ -13,12 +13,18 @@ def place(x,at,g=1.):
 env=lp(np.abs(vo_bus),6); env=np.clip(env/(env.max()+1e-9)*4,0,1)
 bed=ld('bed.wav')[int(4*SR):int(4*SR)+N]; g=np.ones(N); g[:int(.3*SR)]=np.linspace(0,1,int(.3*SR)); g[-int(.8*SR):]=np.linspace(1,0,int(.8*SR))
 # muffle the music while underwater (5.99-12.22)
-uw=np.zeros(N); uw[int(5.99*SR):int(12.22*SR)]=1; uw=lp(uw,3)
+uw=np.zeros(N); uw[int(5.99*SR):int(12.22*SR)]=1; uw[:int(1.6*SR)]=1; uw=lp(uw,3)
 bedm=lp(bed,600)
 out+=(bed*(1-uw)[:,None]+bedm*uw[:,None]*1.4)*(0.28*(1-.45*env)*g)[:,None]
 def whoosh(d=.45,lo=400,hi=6000):
     n=int(d*SR); x=bp(rng.standard_normal((n,2)),lo,hi); e=np.sin(np.linspace(0,np.pi,n))**3; return x*e[:,None]*.25
-place(whoosh(),5.99-.25,1.)                     # whip pan
+place(whoosh(),5.99-.25,1.)
+# opening: under the water, then the camera breaks the surface (splash) and rises
+n=int(1.6*SR); r=lp(rng.standard_normal((n,2)),200)*.5; e=np.ones(n); e[-int(.2*SR):]=np.linspace(1,0,int(.2*SR)); place(r*e[:,None],0,1.)
+for k in range(14):
+    t=np.arange(int(.06*SR))/SR; fq=rng.uniform(500,1400); b=np.sin(2*np.pi*(fq+fq*3*t)*t)*np.exp(-t*60)*.05; place(b,rng.uniform(.1,1.5),1.)
+n=int(.7*SR); x=bp(rng.standard_normal((n,2)),300,9000); e=np.exp(-np.linspace(0,7,n)); e[:int(.03*SR)]*=np.linspace(0,1,int(.03*SR)); place(x*e[:,None]*.45,1.55,1.)
+n=int(2.2*SR); x=bp(rng.standard_normal((n,2)),200,1500)*.06; e=np.sin(np.linspace(0,np.pi,n)); place(x*e[:,None],1.7,1.)   # harbour air / waves                     # whip pan
 place(ld('hit.wav'),5.30,.45)                    # "armor" push-in
 # underwater: low rumble + bubbles
 n=int(6.23*SR); r=lp(rng.standard_normal((n,2)),180)*.6; e=np.ones(n); f=int(.2*SR); e[:f]=np.linspace(0,1,f); e[-f:]=np.linspace(1,0,f); place(r*e[:,None],5.99,1.)
